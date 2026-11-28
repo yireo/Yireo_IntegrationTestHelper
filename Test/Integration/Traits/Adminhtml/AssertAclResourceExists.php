@@ -16,6 +16,6 @@ trait AssertAclResourceExists
         $aclBuilder->resetRuntimeAcl();
         $acl = $aclBuilder->getAcl();
         $msg = 'No ACL "' . $aclResourceId . '" found. Existing resources: ' . implode(', ', $acl->getResources());
-        $this->assertTrue($acl->has($aclResourceId), $msg);
+        $this->assertTrue($acl->hasResource($aclResourceId), $msg);
     }
 }
