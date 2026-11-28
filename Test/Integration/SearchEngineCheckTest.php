@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-namespace Yireo\IntegrationTestHelper\Test\Integration\Check;
+namespace Yireo\IntegrationTestHelper\Test\Integration;
 
 use Magento\Framework\App\ObjectManager;
 use PHPUnit\Framework\TestCase;

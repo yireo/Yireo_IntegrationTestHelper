@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-namespace Yireo\IntegrationTestHelper\Test\Integration\Check;
+namespace Yireo\IntegrationTestHelper\Test\Integration;
 
 use PHPUnit\Framework\TestCase;
 use Yireo\IntegrationTestHelper\Test\Integration\Traits\AssertModuleIsEnabled;
@@ -18,5 +18,6 @@ class ModuleTest extends TestCase
         $moduleName = 'Yireo_IntegrationTestHelper';
         $this->assertModuleIsRegistered($moduleName);
         $this->assertModuleIsEnabled($moduleName);
+        $this->assertModuleIsRegisteredForReal($moduleName);
     }
 }
