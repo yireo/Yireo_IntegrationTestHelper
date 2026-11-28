@@ -83,6 +83,40 @@ class ConstantTest extends TestCase
         $this->assertNull($this->writtenContent);
     }
 
+    public function testGetValueWithExtraAttributes(): void
+    {
+        $constant = $this->getConstant($this->getXml('<const name="FOO" force="true" value="bar" />'));
+        $this->assertSame('bar', $constant->getValue('FOO'));
+    }
+
+    public function testGetValueWithMultipleLines(): void
+    {
+        $constant = $this->getConstant($this->getXml("<const name=\"FOO\"\n            value=\"bar\"/>"));
+        $this->assertSame('bar', $constant->getValue('FOO'));
+    }
+
+    public function testGetValueDoesNotMatchConstantWithSamePrefix(): void
+    {
+        $constant = $this->getConstant($this->getXml('<const name="TESTS_CLEANUP_FOO" value="enabled"/>'));
+        $this->expectException(ConstantNotFound::class);
+        $constant->getValue('TESTS_CLEANUP');
+    }
+
+    public function testChangeValueWithMultipleLines(): void
+    {
+        $constant = $this->getConstant($this->getXml("<const name=\"FOO\"\n            value=\"bar\"/>"));
+        $this->assertTrue($constant->changeValue('FOO', 'baz'));
+        $this->assertStringContainsString('<const name="FOO" value="baz"/>', (string)$this->writtenContent);
+    }
+
+    public function testSetFileNameIsPassedToPhpUnitFile(): void
+    {
+        $phpUnitFile = $this->createMock(PhpUnitFile::class);
+        $phpUnitFile->expects($this->once())->method('setFileName')->with('foo/phpunit.xml');
+
+        (new Constant($phpUnitFile))->setFileName('foo/phpunit.xml');
+    }
+
     private function getConstant(string $content): Constant
     {
         $this->writtenContent = null;
