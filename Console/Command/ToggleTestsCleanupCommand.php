@@ -87,7 +87,14 @@ class ToggleTestsCleanupCommand extends Command
         $currentValue = $this->phpUnitConstant->getValue('TESTS_CLEANUP');
         $newValue = $this->determineNewValue($input, $currentValue);
 
-        if ($this->phpUnitConstant->changeValue('TESTS_CLEANUP', $newValue) === true) {
+        try {
+            $changed = $this->phpUnitConstant->changeValue('TESTS_CLEANUP', $newValue);
+        } catch (FileNotFound $fileNotFound) {
+            $output->writeln(sprintf('Skipping file "%s", because only a .dist version exists', $fileName));
+            return false;
+        }
+
+        if ($changed === true) {
             $msg = sprintf(
                 'Constant "%s" has been switched from "%s" to "%s" for file "%s"',
                 "TESTS_CLEANUP",

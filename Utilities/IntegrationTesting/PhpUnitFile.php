@@ -73,7 +73,11 @@ class PhpUnitFile
             throw new InvalidContent('Content is not a valid PHPUnit configuration');
         }
 
-        $file = $this->getFilePath();
+        $file = $this->directoryList->getRoot() . '/' . $this->fileName;
+        if (false === file_exists($file)) {
+            throw new FileNotFound((string)__(sprintf('%s not found, refusing to write to a .dist file', $file)));
+        }
+
         $write = $this->writeFactory->create($file, 'file', 'w');
         $write->write($content);
         $write->close();
