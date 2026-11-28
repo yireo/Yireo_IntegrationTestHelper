@@ -1,5 +1,6 @@
 {
   "ignore": [
-    "colinmollenhour/cache-backend-redis"
+    "colinmollenhour/cache-backend-redis",
+    "symfony/finder"
   ]
 }
