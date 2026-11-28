@@ -4,24 +4,43 @@ namespace Yireo\IntegrationTestHelper\Test\Integration\Traits;
 
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\App\ResourceConnection\ConnectionFactory;
-use Magento\Framework\Component\ComponentRegistrar;
-use Magento\Framework\ObjectManagerInterface;
-use Symfony\Component\Finder\Finder;
+use Magento\Framework\DB\Adapter\AdapterInterface;
 
 trait AssertDatabaseQueryCount
 {
+    private ?bool $databaseQueryProfilerWasEnabled = null;
+
     public function getDatabaseQueryCount()
     {
-        $om = ObjectManager::getInstance();
-        $resourceConnection = $om->get(ResourceConnection::class);
-        $connection = $resourceConnection->getConnection();
-        $row = $connection->fetchRow('SHOW GLOBAL STATUS LIKE "Queries"');
+        $row = $this->getDatabaseConnection()->fetchRow('SHOW GLOBAL STATUS LIKE "Queries"');
         return (int)$row['Value'];
     }
-    
+
+    public function startDatabaseQueryCount(): void
+    {
+        $profiler = $this->getDatabaseConnection()->getProfiler();
+        $this->databaseQueryProfilerWasEnabled = $profiler->getEnabled();
+        $profiler->setEnabled(true);
+        $profiler->clear();
+    }
+
     public function assertDatabaseQueryCount(int $queryCount)
     {
-        $this->assertSame($queryCount + 1, $this->getDatabaseQueryCount());
+        if ($this->databaseQueryProfilerWasEnabled === null) {
+            $this->assertSame($queryCount + 1, $this->getDatabaseQueryCount());
+            return;
+        }
+
+        $profiler = $this->getDatabaseConnection()->getProfiler();
+        $actualQueryCount = $profiler->getTotalNumQueries();
+        $profiler->setEnabled($this->databaseQueryProfilerWasEnabled);
+        $this->databaseQueryProfilerWasEnabled = null;
+
+        $this->assertSame($queryCount, $actualQueryCount, 'Unexpected number of database queries');
+    }
+
+    private function getDatabaseConnection(): AdapterInterface
+    {
+        return ObjectManager::getInstance()->get(ResourceConnection::class)->getConnection();
     }
 }
