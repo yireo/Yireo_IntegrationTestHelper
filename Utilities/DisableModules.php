@@ -327,7 +327,7 @@ class DisableModules
         $this->enableByMagentoModuleEnv();
         $this->enableByMagentoModuleFolderEnv();
         sort($this->disableModules);
-        return array_unique($this->disableModules);
+        return array_values(array_unique($this->disableModules));
     }
 
     /**
