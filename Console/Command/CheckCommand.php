@@ -2,6 +2,7 @@
 
 namespace Yireo\IntegrationTestHelper\Console\Command;
 
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
@@ -58,43 +59,56 @@ class CheckCommand extends Command
             ->addOption('show-secrets', null, InputOption::VALUE_NONE, 'Show secrets like the DB password');
     }
 
-    /**
-     * @param InputInterface $input
-     * @param OutputInterface $output
-     * @return int|void
-     * @throws ConstantNotFound
-     * @throws FileNotFound
-     * @throws InvalidContent
-     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $table = new Table($output);
         $table->setHeaders(['Setting', 'Value']);
-        $table->addRow(['TESTS_CLEANUP', $this->constant->getValue('TESTS_CLEANUP')]);
-        $table->addRow(['TESTS_MAGENTO_MODE', $this->constant->getValue('TESTS_MAGENTO_MODE')]);
-        $table->addRow(['DB host', $this->currentInstallConfig->getValue('db-host')]);
+        $table->addRow(['TESTS_CLEANUP', $this->getConstantValue('TESTS_CLEANUP')]);
+        $table->addRow(['TESTS_MAGENTO_MODE', $this->getConstantValue('TESTS_MAGENTO_MODE')]);
+        $table->addRow(['DB host', $this->getInstallConfigValue('db-host')]);
 
-        $table->addRow(['DB username', $this->currentInstallConfig->getValue('db-user')]);
+        $table->addRow(['DB username', $this->getInstallConfigValue('db-user')]);
         $table->addRow([
             'DB password',
             $this->getSecret(
-                (string)$this->currentInstallConfig->getValue('db-password'),
+                $this->getInstallConfigValue('db-password'),
                 (bool)$input->getOption('show-secrets')
             )
         ]);
-        $table->addRow(['DB name', $this->currentInstallConfig->getValue('db-name')]);
-        $table->addRow(['DB reachable', $this->getDbReachable()]);
+        $table->addRow(['DB name', $this->getInstallConfigValue('db-name')]);
+        $table->addRow(['DB reachable', $this->getReachable(fn() => $this->dbCheck->checkDbConnection())]);
 
-        $table->addRow(['ES host', $this->currentInstallConfig->getValue('elasticsearch-host')]);
-        $table->addRow(['ES port', $this->currentInstallConfig->getValue('elasticsearch-port')]);
-        $table->addRow(['ES reachable', $this->getSearchEngineReachable()]);
+        $table->addRow(['ES host', $this->getInstallConfigValue('elasticsearch-host')]);
+        $table->addRow(['ES port', $this->getInstallConfigValue('elasticsearch-port')]);
+        $table->addRow([
+            'ES reachable',
+            $this->getReachable(fn() => $this->searchEngineCheck->checkSearchEngineConnection())
+        ]);
 
-        $table->addRow(['Redis host', $this->currentInstallConfig->getValue('cache-backend-redis-server')]);
-        $table->addRow(['Redis port', $this->currentInstallConfig->getValue('cache-backend-redis-port')]);
-        $table->addRow(['Redis reachable', $this->getRedisReachable()]);
+        $table->addRow(['Redis host', $this->getInstallConfigValue('cache-backend-redis-server')]);
+        $table->addRow(['Redis port', $this->getInstallConfigValue('cache-backend-redis-port')]);
+        $table->addRow(['Redis reachable', $this->getReachable(fn() => $this->redisCheck->checkRedisConnection())]);
         $table->render();
 
         return Command::SUCCESS;
+    }
+
+    private function getConstantValue(string $name): string
+    {
+        try {
+            return $this->constant->getValue($name);
+        } catch (FileNotFound|ConstantNotFound|InvalidContent $exception) {
+            return '(not found: ' . $exception->getMessage() . ')';
+        }
+    }
+
+    private function getInstallConfigValue(string $key): string
+    {
+        try {
+            return (string)$this->currentInstallConfig->getValue($key);
+        } catch (RuntimeException $exception) {
+            return '(not found: ' . $exception->getMessage() . ')';
+        }
     }
 
     private function getSecret(string $value, bool $showSecrets): string
@@ -106,27 +120,12 @@ class CheckCommand extends Command
         return $showSecrets ? $value : '********';
     }
 
-    /**
-     * @return string
-     */
-    private function getDbReachable(): string
+    private function getReachable(callable $check): string
     {
-        return $this->dbCheck->checkDbConnection() ? 'Yes' : 'No';
-    }
-
-    /**
-     * @return string
-     */
-    private function getSearchEngineReachable(): string
-    {
-        return $this->searchEngineCheck->checkSearchEngineConnection() ? 'Yes' : 'No';
-    }
-
-    /**
-     * @return string
-     */
-    private function getRedisReachable(): string
-    {
-        return $this->redisCheck->checkRedisConnection() ? 'Yes' : 'No';
+        try {
+            return $check() ? 'Yes' : 'No';
+        } catch (RuntimeException $exception) {
+            return 'No';
+        }
     }
 }
