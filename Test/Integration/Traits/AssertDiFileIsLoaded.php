@@ -2,40 +2,30 @@
 
 namespace Yireo\IntegrationTestHelper\Test\Integration\Traits;
 
-use Magento\Framework\App\State;
+use Magento\Framework\App\Area;
+use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Module\Dir\Reader as ModuleDirReader;
-use Magento\TestFramework\Helper\Bootstrap;
 
-/**
- * @todo: Currently not working properly
- */
 trait AssertDiFileIsLoaded
 {
     use AssertModuleIsRegistered;
     use GetObjectManager;
 
-    protected function assertDiFileIsLoaded(string $moduleName, string $areaCode = 'frontend')
+    protected function assertDiFileIsLoaded(string $moduleName, string $areaCode = Area::AREA_FRONTEND)
     {
-        $applicationState = $this->om()->get(State::class);
-        $applicationState->setAreaCode($areaCode);
-
         $this->assertModuleIsRegistered($moduleName);
+
+        $fileName = $areaCode === Area::AREA_GLOBAL ? 'di.xml' : $areaCode . '/di.xml';
 
         /** @var ModuleDirReader $modulesReader */
         $modulesReader = $this->om()->create(ModuleDirReader::class);
-        $configFiles = array_keys($modulesReader->getConfigurationFiles('di.xml')->toArray());
-        $this->assertNotEmpty($configFiles);
+        $configFiles = array_keys($modulesReader->getConfigurationFiles($fileName)->toArray());
+        $this->assertNotEmpty($configFiles, 'No "' . $fileName . '" files have been loaded at all');
 
-        $diFile = $this->getModulePath($moduleName) . '/etc/' . $areaCode . '/.di.xml';
+        $componentRegistrar = $this->om()->get(ComponentRegistrar::class);
+        $modulePath = (string)$componentRegistrar->getPath(ComponentRegistrar::MODULE, $moduleName);
+        $diFile = $modulePath . '/etc/' . $fileName;
 
-        $diXmlFound = false;
-        foreach ($configFiles as $configFile) {
-            if (strstr($configFile, $diFile)) {
-                $diXmlFound = true;
-                break;
-            }
-        }
-
-        $this->assertTrue($diXmlFound, 'File "' . $diFile . '" has not been loaded');
+        $this->assertContains($diFile, $configFiles, 'File "' . $diFile . '" has not been loaded');
     }
 }
