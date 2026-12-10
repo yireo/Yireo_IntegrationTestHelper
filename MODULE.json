@@ -4,9 +4,9 @@
     "components": [],
     "config": [],
     "tests": {
-        "unit": 110,
-        "integration": 42,
-        "functional": 6
+        "unit": 108,
+        "integration": 40,
+        "functional": 0
     },
     "module_name": "Yireo_IntegrationTestHelper",
     "composer_name": "yireo/magento2-integration-test-helper",
