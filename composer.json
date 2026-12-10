@@ -22,7 +22,9 @@
         "ext-pcre": "*",
         "guzzlehttp/guzzle": "^6.0|^7.0",
         "guzzlehttp/psr7": "^1.0|^2.0",
+        "laminas/laminas-http": "^2.24",
         "loki/magento2-functional-tests": "@dev",
+        "magento/module-store": "^101.1",
         "phpunit/phpunit": "^10.5|^11.0|^12.0",
         "symfony/console": "^5.0|^6.0|^7.0"
     },
