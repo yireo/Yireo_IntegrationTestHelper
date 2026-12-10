@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 10 December 2026
+### Fixed
+- `AssertDiFileIsLoaded` now finds area-specific `di.xml` files instead of looking for a non-existing `.di.xml` file, and no longer depends on `AbstractTestCase::getModulePath()`
+- `AssertAllClassesAreInstantiable` skips PHP files that do not contain a class
+- `AssertAclResourceExists` now checks ACL resources correctly via `Acl::hasResource()`
+- Query count assertions only count queries made since `startDatabaseQueryCount()` (via the DB profiler) instead of the global MySQL counter that included all connections
+- `integration_tests:check` reports missing config files instead of throwing an exception
+- `integration_tests:toggle-tests-cleanup` never writes to `phpunit.xml.dist`; it reports the file as skipped when only the `.dist` file exists
+- Disabled modules list returned by `DisableModules::get()` is now re-indexed
+
 ## [0.0.24] - 25 November 2026
 ### Changed
 - Supported PHP versions are now 8.2 to 8.5: PHP 8.5 is added, PHP 8.0 and 8.1 are dropped
